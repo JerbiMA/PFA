@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PII Protector — Détection et anonymisation locale des données personnelles.">
+    <title>PII Protector — Anonymisation Intelligente</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div class="container">
+        <header class="header" id="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1>PII Protector</h1>
+                    <p class="subtitle">Détection & Anonymisation Intelligente</p>
+                </div>
+            </div>
+            <div class="status-badge" id="statusBadge">
+                <span class="status-dot"></span>
+                <span class="status-text">Vérification...</span>
+            </div>
+        </header>
+
+        <section class="upload-section glass-card" id="uploadSection">
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" id="tabPdf">Fichier PDF</button>
+                <button class="tab-btn" id="tabText">Texte brut</button>
+            </div>
+
+            <!-- PDF Upload Zone -->
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="12" y1="18" x2="12" y2="12"/>
+                        <line x1="9" y1="15" x2="12" y2="12"/>
+                        <line x1="15" y1="15" x2="12" y2="12"/>
+                    </svg>
+                </div>
+                <h2>Glissez votre PDF ici</h2>
+                <p>ou cliquez pour sélectionner un fichier</p>
+                <p class="upload-hint">PDF uniquement • 16 Mo maximum</p>
+                <input type="file" id="fileInput" accept=".pdf" hidden>
+            </div>
+
+            <!-- Text Input Zone -->
+            <div class="text-zone hidden" id="textZone">
+                <textarea id="textInput" placeholder="Collez ou tapez votre texte ici pour l'analyser..."></textarea>
+                <button class="btn-primary" id="btnProcessText" style="margin-top: 1rem;">🛡️ Analyser le texte</button>
+            </div>
+
+            <div class="file-preview hidden" id="filePreview">
+                <div class="file-info">
+                    <div class="file-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="file-name" id="fileName"></p>
+                        <p class="file-size" id="fileSize"></p>
+                    </div>
+                    <button class="btn-remove" id="btnRemove" title="Supprimer">✕</button>
+                </div>
+                <button class="btn-primary" id="btnProcess">🛡️ Lancer l'analyse</button>
+            </div>
+        </section>
+
+        <section class="processing-section glass-card hidden" id="processingSection">
+            <div class="spinner"></div>
+            <h2>Analyse en cours...</h2>
+            <p class="processing-step" id="processingStep">Extraction du texte</p>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </section>
+
+        <section class="results-section hidden" id="resultsSection">
+            <div class="stats-grid">
+                <div class="stat-card glass-card"><div class="stat-value" id="statTotal">0</div><div class="stat-label">PII Détectées</div></div>
+                <div class="stat-card glass-card stat-anonymised"><div class="stat-value" id="statAnonymised">0</div><div class="stat-label">Anonymisées</div></div>
+                <div class="stat-card glass-card stat-pseudonymised"><div class="stat-value" id="statPseudonymised">0</div><div class="stat-label">Pseudonymisées</div></div>
+            </div>
+            <div class="entities-card glass-card">
+                <h2>📋 Entités détectées</h2>
+                <div class="table-wrapper">
+                    <table id="entitiesTable">
+                        <thead><tr><th>Texte original</th><th>Type</th><th>Stratégie</th><th>Remplacement</th><th>Source</th></tr></thead>
+                        <tbody id="entitiesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="comparison-card glass-card">
+                <h2>📄 Comparaison du texte</h2>
+                <div class="comparison-grid">
+                    <div class="text-panel"><h3>Texte Original</h3><pre id="originalText"></pre></div>
+                    <div class="text-panel"><h3>Texte Traité</h3><pre id="processedText"></pre></div>
+                </div>
+            </div>
+            <!-- Reverse / Restore Section -->
+            <div class="reverse-section glass-card" style="margin-top: 2rem;">
+                <h2>🔄 Restaurer les données (Dé-pseudonymisation)</h2>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1rem;">
+                    Collez ici la réponse de l'IA (LLM) contenant les pseudonymes (ex: <code>USER001</code>). Les données d'origine seront restaurées localement sans jamais envoyer la vraie donnée à l'IA.
+                </p>
+                <textarea id="llmInputText" placeholder="Collez la réponse de l'IA ici..." style="width: 100%; min-height: 120px; background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 1rem; color: var(--text-primary); resize: vertical; margin-bottom: 1rem;"></textarea>
+                
+                <button class="btn-primary" id="btnReverse">🛡️ Restaurer le texte</button>
+
+                <div id="restoredZone" class="hidden" style="margin-top: 1.5rem;">
+                    <h3>Texte Restauré :</h3>
+                    <div class="text-panel" style="margin-top: 1rem;">
+                        <pre id="restoredText" style="min-height: 80px; border: 1px solid var(--accent-success);"></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="download-section" style="margin-top: 2rem;">
+                <button class="btn-download" id="btnDownload">⬇️ Télécharger le PDF anonymisé</button>
+                <button class="btn-secondary" id="btnNewFile">🔄 Nouveau fichier</button>
+            </div>
+        </section>
+    </div>
+    <script src="js/app.js"></script>
+</body>
+</html>
