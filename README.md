@@ -1,6 +1,3 @@
-# PII Protector — Détection & Anonymisation Locale
-
-Application 100% locale de détection et d'anonymisation des informations personnelles (PII) dans les documents PDF.
 
 ## 🏗️ Architecture
 
@@ -47,6 +44,7 @@ python -m spacy download en_core_web_md
 
 # 5. (Optionnel) Installer Ollama et un modèle
 # Télécharger depuis https://ollama.com
+#apres le télechargemnt, ouvrir le cmd et taper :
 ollama pull mistral
 ```
 
