@@ -9,6 +9,8 @@ Resolves overlapping spans and assigns final strategies.
 DEFAULT_STRATEGIES = {
     # Highly sensitive → anonymise
     "NIR": "anonymise",
+    "CIN": "anonymise",
+    "PASSEPORT": "anonymise",
     "IBAN": "anonymise",
     "CARTE_BANCAIRE": "anonymise",
     "IP": "anonymise",

@@ -7,23 +7,33 @@ import re
 
 
 # ---------------------------------------------------------------------------
-# Regex patterns for common French & international PII
+# Regex patterns for Tunisia & international PII
 # ---------------------------------------------------------------------------
 PATTERNS = {
     "EMAIL": re.compile(
         r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"
     ),
+    "CIN": re.compile(
+        r"(?:\b111\d{5}\b|\b(?![234579]\d{7})\d{8}\b)"
+    ),
     "TELEPHONE": re.compile(
         r"(?<!\d)"
         r"(?:"
-        r"(?:\+33|0033|0)\s*[1-9](?:[\s.\-]?\d{2}){4}"  # French numbers
+        r"(?:\+216|00216)\s*(?:\d{2}[\s.\-]?){3}\d{2}"  # Tunisia intl
+        r"|"
+        r"\b[234579]\d{7}\b"  # Tunisia local (8 digits)
         r"|"
         r"\+(?:[0-9][\s.\-]?){6,14}[0-9]"  # International
         r")"
         r"(?!\d)"
     ),
-    "NIR": re.compile(
-        r"\b[12]\s?\d{2}\s?\d{2}\s?\d{2}\s?\d{3}\s?\d{3}\s?\d{2}\b"
+    "PASSEPORT": re.compile(
+        r"\b[A-Z]{1,2}\d{6,8}\b"
+    ),
+    "ADRESSE": re.compile(
+        r"\b(?:rue|avenue|av\.?|boulevard|bd\.?|route|route\s+nationale|rn)\s+"
+        r"[A-Za-zÀ-ÖØ-öø-ÿ'\-\s]{3,}\b",
+        re.IGNORECASE
     ),
     "IBAN": re.compile(
         r"\b[A-Z]{2}\d{2}[\s]?\d{4}[\s]?\d{4}[\s]?\d{4}[\s]?\d{4}[\s]?\d{0,4}\b"

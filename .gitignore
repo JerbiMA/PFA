@@ -26,6 +26,9 @@ backend/uploads/
 backend/outputs/
 *.pdf
 
+# Node
+node_modules/
+
 # Environment
 .env
 .env.local

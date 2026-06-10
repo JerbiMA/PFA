@@ -6,6 +6,7 @@ import os
 import uuid
 from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_cors import CORS
+from werkzeug.utils import secure_filename
 
 from config import UPLOAD_FOLDER, OUTPUT_FOLDER, MAX_CONTENT_LENGTH
 from extractors.pdf_extractor import extract_text_from_pdf
@@ -66,7 +67,8 @@ def upload_and_process():
         if not file.filename.lower().endswith(".pdf"):
             return jsonify({"error": "Seuls les fichiers PDF sont acceptés"}), 400
 
-        safe_name = f"{safe_name}_{file.filename}"
+        safe_original = secure_filename(file.filename) or "upload.pdf"
+        safe_name = f"{safe_name}_{safe_original}"
         upload_path = os.path.join(UPLOAD_FOLDER, safe_name)
         file.save(upload_path)
 
@@ -120,7 +122,9 @@ def upload_and_process():
         result = anonymizer.process(original_text, merged_entities)
 
         # --- Step 5: Generate PDF ---
-        output_filename = f"anonymise_{safe_name}"
+        output_filename = secure_filename(f"anonymise_{safe_name}")
+        if not output_filename.lower().endswith(".pdf"):
+            output_filename += ".pdf"
         print(f"[Pipeline] Generating PDF: {output_filename}")
         generate_pdf(result["processed_text"], output_filename)
 
@@ -225,9 +229,9 @@ if __name__ == "__main__":
     print(f"  Output folder : {OUTPUT_FOLDER}")
     print(f"  Ollama status : ", end="")
     if ollama_detector.is_available():
-        print("✓ Connecté")
+        print("OK Connecte")
     else:
-        print("✗ Non disponible (regex + spaCy uniquement)")
+        print("NOT AVAILABLE (regex + spaCy uniquement)")
     print("=" * 60)
 
     app.run(debug=True, host="0.0.0.0", port=5000)

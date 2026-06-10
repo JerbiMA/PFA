@@ -15,7 +15,7 @@ Analyse le texte fourni et identifie TOUTES les informations personnelles identi
 
 Pour CHAQUE entité détectée, tu dois :
 1. Extraire le texte exact tel qu'il apparaît dans le document
-2. Classifier son type parmi : NOM, EMAIL, TELEPHONE, ADRESSE, NIR, IBAN, CARTE_BANCAIRE, DATE_NAISSANCE, IP, ORGANISATION, LIEU, AUTRE
+2. Classifier son type parmi : NOM, EMAIL, TELEPHONE, ADRESSE, CIN, PASSEPORT, IBAN, CARTE_BANCAIRE, DATE_NAISSANCE, IP, ORGANISATION, LIEU, AUTRE
 3. Décider la stratégie de traitement :
    - "anonymise" : pour les données hautement sensibles qui doivent être supprimées irréversiblement (NIR, IBAN, cartes bancaires, données médicales, mots de passe, etc.)
    - "pseudonymise" : pour les données qui peuvent être remplacées par des valeurs fictives cohérentes afin de préserver la lisibilité du document (noms, prénoms, villes, organisations, emails, téléphones, etc.)

@@ -24,7 +24,8 @@ SPACY_LABEL_MAP = {
 IGNORE_WORDS = {
     "monsieur", "madame", "m.", "mme", "dr", "dr.", "pr", "pr.", 
     "dossier", "dossier client", "client", "cliente", "patient", "patiente",
-    "le", "la", "les", "un", "une", "des"
+    "le", "la", "les", "un", "une", "des",
+    "telephone", "téléphone", "tel", "tél", "gsm"
 }
 
 

@@ -57,6 +57,20 @@ python app.py
 
 Ouvrir http://localhost:5000 dans le navigateur.
 
+## 🖥️ Application bureau (Electron)
+
+L'app desktop lance automatiquement Flask en arrière-plan.
+
+```bash
+# 1. Installer les dependances Node
+npm install
+
+# 2. Lancer l'application desktop
+npm run desktop
+```
+
+Assurez-vous d'avoir deja installe les dependances Python dans [backend/](backend/) (voir section Installation).
+
 ## 🧼 Pipeline
 
 1. **Extraction** — Texte extrait du PDF via PyMuPDF

@@ -7,13 +7,12 @@ const API_BASE = "http://localhost:5000";
 
 // --- DOM Elements ---
 const uploadSection = document.getElementById("uploadSection");
-const uploadZone = document.getElementById("uploadZone");
 const fileInput = document.getElementById("fileInput");
+const btnSelectPdf = document.getElementById("btnSelectPdf");
 const filePreview = document.getElementById("filePreview");
 const fileName = document.getElementById("fileName");
 const fileSize = document.getElementById("fileSize");
 const btnRemove = document.getElementById("btnRemove");
-const btnProcess = document.getElementById("btnProcess");
 const processingSection = document.getElementById("processingSection");
 const processingStep = document.getElementById("processingStep");
 const progressFill = document.getElementById("progressFill");
@@ -21,16 +20,18 @@ const resultsSection = document.getElementById("resultsSection");
 const statTotal = document.getElementById("statTotal");
 const statAnonymised = document.getElementById("statAnonymised");
 const statPseudonymised = document.getElementById("statPseudonymised");
-const entitiesBody = document.getElementById("entitiesBody");
 const originalText = document.getElementById("originalText");
 const processedText = document.getElementById("processedText");
 const btnDownload = document.getElementById("btnDownload");
 const btnNewFile = document.getElementById("btnNewFile");
 const statusBadge = document.getElementById("statusBadge");
+const btnViewEntities = document.getElementById("btnViewEntities");
+const entitiesModal = document.getElementById("entitiesModal");
+const entitiesBackdrop = document.getElementById("entitiesBackdrop");
+const btnCloseEntities = document.getElementById("btnCloseEntities");
+const entitiesGrid = document.getElementById("entitiesGrid");
+const btnCopyProcessed = document.getElementById("btnCopyProcessed");
 
-const tabPdf = document.getElementById("tabPdf");
-const tabText = document.getElementById("tabText");
-const textZone = document.getElementById("textZone");
 const textInput = document.getElementById("textInput");
 const btnProcessText = document.getElementById("btnProcessText");
 
@@ -42,28 +43,7 @@ const restoredText = document.getElementById("restoredText");
 let selectedFile = null;
 let downloadFilename = null;
 let currentMapping = null;
-
-// ============================================================
-// Tabs Handling
-// ============================================================
-tabPdf.addEventListener("click", () => {
-    tabPdf.classList.add("active");
-    tabText.classList.remove("active");
-    uploadZone.classList.remove("hidden");
-    textZone.classList.add("hidden");
-    if (selectedFile) {
-        uploadZone.classList.add("hidden");
-        filePreview.classList.remove("hidden");
-    }
-});
-
-tabText.addEventListener("click", () => {
-    tabText.classList.add("active");
-    tabPdf.classList.remove("active");
-    uploadZone.classList.add("hidden");
-    filePreview.classList.add("hidden");
-    textZone.classList.remove("hidden");
-});
+let lastProcessedText = "";
 
 // ============================================================
 // Status Check
@@ -91,23 +71,7 @@ async function checkStatus() {
 // ============================================================
 // File Upload Handling
 // ============================================================
-uploadZone.addEventListener("click", () => fileInput.click());
-
-uploadZone.addEventListener("dragover", (e) => {
-    e.preventDefault();
-    uploadZone.classList.add("drag-over");
-});
-
-uploadZone.addEventListener("dragleave", () => {
-    uploadZone.classList.remove("drag-over");
-});
-
-uploadZone.addEventListener("drop", (e) => {
-    e.preventDefault();
-    uploadZone.classList.remove("drag-over");
-    const files = e.dataTransfer.files;
-    if (files.length > 0) handleFileSelect(files[0]);
-});
+btnSelectPdf.addEventListener("click", () => fileInput.click());
 
 fileInput.addEventListener("change", (e) => {
     if (e.target.files.length > 0) handleFileSelect(e.target.files[0]);
@@ -126,7 +90,6 @@ function handleFileSelect(file) {
     selectedFile = file;
     fileName.textContent = file.name;
     fileSize.textContent = formatSize(file.size);
-    uploadZone.classList.add("hidden");
     filePreview.classList.remove("hidden");
 }
 
@@ -134,7 +97,6 @@ btnRemove.addEventListener("click", () => {
     selectedFile = null;
     fileInput.value = "";
     filePreview.classList.add("hidden");
-    uploadZone.classList.remove("hidden");
 });
 
 function formatSize(bytes) {
@@ -146,15 +108,14 @@ function formatSize(bytes) {
 // ============================================================
 // Processing
 // ============================================================
-btnProcess.addEventListener("click", () => {
-    if (!selectedFile) return;
-    processData(selectedFile, null);
-});
-
 btnProcessText.addEventListener("click", () => {
     const text = textInput.value.trim();
-    if (!text) {
-        alert("Veuillez entrer du texte à analyser.");
+    if (!selectedFile && !text) {
+        alert("Ajoutez un PDF ou saisissez du texte à analyser.");
+        return;
+    }
+    if (selectedFile) {
+        processData(selectedFile, null);
         return;
     }
     processData(null, text);
@@ -196,7 +157,18 @@ async function processData(file, text) {
         });
 
         clearInterval(stepInterval);
-        const data = await res.json();
+        const contentType = res.headers.get("content-type") || "";
+        let data = null;
+
+        if (contentType.includes("application/json")) {
+            data = await res.json();
+        } else {
+            const text = await res.text();
+            throw new Error(
+                `Réponse non-JSON (HTTP ${res.status}). ` +
+                `Début: ${text.slice(0, 120)}`
+            );
+        }
 
         if (!res.ok || data.error) {
             throw new Error(data.error || "Erreur serveur");
@@ -210,8 +182,6 @@ async function processData(file, text) {
         clearInterval(stepInterval);
         processingSection.classList.add("hidden");
         uploadSection.classList.remove("hidden");
-        filePreview.classList.add("hidden");
-        uploadZone.classList.remove("hidden");
         selectedFile = null;
         alert("Erreur: " + err.message);
     }
@@ -234,28 +204,37 @@ function displayResults(data) {
     animateValue(statAnonymised, 0, data.stats.anonymised, 800);
     animateValue(statPseudonymised, 0, data.stats.pseudonymised, 800);
 
-    // Entities table
-    entitiesBody.innerHTML = "";
+    // Entities modal content
+    entitiesGrid.innerHTML = "";
     data.mapping.forEach((item) => {
-        const tr = document.createElement("tr");
+        const card = document.createElement("div");
         const strategyClass = item.strategy === "anonymise"
             ? "badge-anonymise" : "badge-pseudonymise";
         const strategyLabel = item.strategy === "anonymise"
             ? "Anonymisé" : "Pseudonymisé";
 
-        tr.innerHTML = `
-            <td><code>${escapeHtml(item.original)}</code></td>
-            <td><span class="badge badge-type">${escapeHtml(item.type)}</span></td>
-            <td><span class="badge ${strategyClass}">${strategyLabel}</span></td>
-            <td><code>${escapeHtml(item.replacement)}</code></td>
-            <td>${item.reason ? escapeHtml(item.reason) : "—"}</td>
+        card.className = "entity-card";
+        card.innerHTML = `
+            <div class="entity-top">
+                <span class="entity-label">${escapeHtml(item.type)}</span>
+                <span class="badge ${strategyClass}">${strategyLabel}</span>
+            </div>
+            <div class="entity-main">${escapeHtml(item.original)}</div>
+            <div class="entity-meta">
+                <div>
+                    <span class="meta-title">Remplacement</span>
+                    <div>${escapeHtml(item.replacement)}</div>
+                </div>
+                <div>${item.reason ? escapeHtml(item.reason) : ""}</div>
+            </div>
         `;
-        entitiesBody.appendChild(tr);
+        entitiesGrid.appendChild(card);
     });
 
     // Text comparison
     originalText.textContent = data.original_text;
     processedText.textContent = data.processed_text;
+    lastProcessedText = data.processed_text;
 
     // Download
     downloadFilename = data.download_filename;
@@ -304,14 +283,8 @@ btnNewFile.addEventListener("click", () => {
     textInput.value = "";
     resultsSection.classList.add("hidden");
     uploadSection.classList.remove("hidden");
-    
-    // Reset to PDF tab or current active tab
-    if (tabPdf.classList.contains("active")) {
-        filePreview.classList.add("hidden");
-        uploadZone.classList.remove("hidden");
-    } else {
-        textZone.classList.remove("hidden");
-    }
+    filePreview.classList.add("hidden");
+    entitiesModal.classList.add("hidden");
 });
 
 // ============================================================
@@ -357,6 +330,35 @@ btnReverse.addEventListener("click", async () => {
     } finally {
         btnReverse.textContent = oldText;
         btnReverse.disabled = false;
+    }
+});
+
+// ============================================================
+// Entities Modal + Copy
+// ============================================================
+function openEntitiesModal() {
+    if (!currentMapping || currentMapping.length === 0) return;
+    entitiesModal.classList.remove("hidden");
+}
+
+function closeEntitiesModal() {
+    entitiesModal.classList.add("hidden");
+}
+
+btnViewEntities.addEventListener("click", openEntitiesModal);
+entitiesBackdrop.addEventListener("click", closeEntitiesModal);
+btnCloseEntities.addEventListener("click", closeEntitiesModal);
+
+btnCopyProcessed.addEventListener("click", async () => {
+    if (!lastProcessedText) return;
+    try {
+        await navigator.clipboard.writeText(lastProcessedText);
+        btnCopyProcessed.textContent = "Copie";
+        setTimeout(() => {
+            btnCopyProcessed.textContent = "Copier";
+        }, 1500);
+    } catch {
+        alert("Impossible de copier le texte.");
     }
 });
 

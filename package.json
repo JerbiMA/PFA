@@ -1,0 +1,14 @@
+{
+  "name": "pii-protector-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "desktop": "electron .",
+    "desktop:dev": "set ELECTRON_RELOAD=1 && electron ."
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-reloader": "^1.2.3"
+  }
+}
