@@ -45,7 +45,7 @@ function startBackend() {
 
     backendProcess = spawn(pythonPath, ["app.py"], {
         cwd: backendDir,
-        env: { ...process.env, PYTHONUNBUFFERED: "1" },
+        env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONIOENCODING: "utf8" },
         stdio: "pipe",
     });
 
@@ -64,7 +64,11 @@ function startBackend() {
 
 function stopBackend() {
     if (!backendProcess) return;
-    backendProcess.kill();
+    if (process.platform === "win32") {
+        spawn("taskkill", ["/pid", backendProcess.pid, "/f", "/t"]);
+    } else {
+        backendProcess.kill();
+    }
     backendProcess = null;
 }
 

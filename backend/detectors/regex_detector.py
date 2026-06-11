@@ -21,14 +21,14 @@ PATTERNS = {
         r"(?:"
         r"(?:\+216|00216)\s*(?:\d{2}[\s.\-]?){3}\d{2}"  # Tunisia intl
         r"|"
-        r"\b[234579]\d{7}\b"  # Tunisia local (8 digits)
+        r"\b[234579](?:[\s.\-]?\d){7}\b"  # Tunisia local (8 digits with optional spaces)
         r"|"
         r"\+(?:[0-9][\s.\-]?){6,14}[0-9]"  # International
         r")"
         r"(?!\d)"
     ),
     "PASSEPORT": re.compile(
-        r"\b[A-Z]{1,2}\d{6,8}\b"
+        r"\b[A-Z]{1,2}\d{7}\b"
     ),
     "ADRESSE": re.compile(
         r"\b(?:rue|avenue|av\.?|boulevard|bd\.?|route|route\s+nationale|rn)\s+"
@@ -62,6 +62,22 @@ PATTERNS = {
 }
 
 
+def _luhn_check(number_str: str) -> bool:
+    """Validate a number string using the Luhn algorithm (ISO/IEC 7812)."""
+    digits = [int(d) for d in number_str if d.isdigit()]
+    if len(digits) < 13:
+        return False
+    digits.reverse()
+    total = 0
+    for i, d in enumerate(digits):
+        if i % 2 == 1:
+            d *= 2
+            if d > 9:
+                d -= 9
+        total += d
+    return total % 10 == 0
+
+
 def detect(text: str) -> list[dict]:
     """
     Scan text for PII using regex patterns.
@@ -79,8 +95,16 @@ def detect(text: str) -> list[dict]:
 
     for pii_type, pattern in PATTERNS.items():
         for match in pattern.finditer(text):
+            matched_text = match.group().strip()
+
+            # Filter false positives for credit card numbers using Luhn check
+            if pii_type == "CARTE_BANCAIRE":
+                clean = matched_text.replace(" ", "").replace("-", "")
+                if not _luhn_check(clean):
+                    continue
+
             entities.append({
-                "text": match.group().strip(),
+                "text": matched_text,
                 "type": pii_type,
                 "start": match.start(),
                 "end": match.end(),
@@ -88,4 +112,19 @@ def detect(text: str) -> list[dict]:
                 "strategy": None,  # Will be decided by the Ollama model
             })
 
-    return entities
+    # Post-process: Remove CINs that overlap with DATE_NAISSANCE
+    # (Since some dates like 15031990 match the 8-digit CIN pattern)
+    dates = [e for e in entities if e["type"] == "DATE_NAISSANCE"]
+    filtered_entities = []
+    for e in entities:
+        if e["type"] == "CIN":
+            overlap = False
+            for d in dates:
+                if max(e["start"], d["start"]) < min(e["end"], d["end"]):
+                    overlap = True
+                    break
+            if overlap:
+                continue
+        filtered_entities.append(e)
+
+    return filtered_entities
